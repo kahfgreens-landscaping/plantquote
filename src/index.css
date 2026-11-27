@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --color-sand-50: #FAF8F2;
+  --color-sand-100: #EFECE2;
+  --color-sand-200: #E2D9C8;
+  --color-forest-900: #14452F;
+  --color-forest-800: #1E6B47;
+  --color-sage-600: #4A785E;
+}
+
+.botanical-bg {
+  background-color: #FAF8F2;
+  background-image:
+    radial-gradient(at 10% 5%, rgba(167, 243, 208, 0.35) 0px, transparent 48%),
+    radial-gradient(at 90% 8%, rgba(253, 230, 138, 0.38) 0px, transparent 45%),
+    radial-gradient(at 50% 45%, rgba(254, 215, 170, 0.22) 0px, transparent 55%);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
