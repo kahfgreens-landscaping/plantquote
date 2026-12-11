@@ -3,7 +3,7 @@ export const DEFAULT_SETTINGS = {
   vat_rate_percent: 5,
   whatsapp_number: '971565096880',
   contact_email: 'info@kahfgreens.ae',
-  show_prices: true,
+  show_prices: false,
 };
 
 export const DEFAULT_ADDONS = [
