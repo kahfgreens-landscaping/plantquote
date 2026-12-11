@@ -18,9 +18,9 @@ import {
   DEFAULT_ADDONS,
   DEFAULT_SETTINGS,
   PLANT_CATEGORIES,
-  SEED_PLANTS,
 } from '../data/seedCatalog';
-import { supabase } from '../lib/supabase';
+import catalogData from '../data/catalog.json';
+import { loadPlants, loadSettings } from '../lib/localStore';
 import { calculateQuoteTotals } from '../lib/quoteUtils';
 import { getPlantCarePoints } from '../lib/plantCare';
 import DirhamPrice from '../components/DirhamPrice';
@@ -51,9 +51,11 @@ function loadStoredQuote() {
 }
 
 export default function PortalPage() {
-  const [plants, setPlants] = useState(SEED_PLANTS);
-  const [addons, setAddons] = useState(DEFAULT_ADDONS);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [plants] = useState(() =>
+    loadPlants(catalogData).filter((p) => p.is_available !== false)
+  );
+  const [addons] = useState(DEFAULT_ADDONS);
+  const [settings] = useState(() => loadSettings(DEFAULT_SETTINGS));
 
   const [spaceFit, setSpaceFit] = useState('all');
   const [sunlight, setSunlight] = useState('All');
@@ -79,20 +81,6 @@ export default function PortalPage() {
       // Ignore storage quota errors
     }
   }, [quoteItems, selectedAddons]);
-
-  useEffect(() => {
-    if (!supabase) return;
-    (async () => {
-      const [{ data: pData }, { data: aData }, { data: sData }] = await Promise.all([
-        supabase.from('plants').select('*').eq('is_available', true).order('common_name'),
-        supabase.from('addons').select('*').eq('is_active', true).order('sort_order'),
-        supabase.from('site_settings').select('*').eq('id', 1).single(),
-      ]);
-      if (pData?.length) setPlants(pData);
-      if (aData?.length) setAddons(aData);
-      if (sData) setSettings(sData);
-    })();
-  }, []);
 
   const hasActiveFilters =
     spaceFit !== 'all' ||

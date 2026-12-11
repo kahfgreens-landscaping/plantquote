@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import {
@@ -10,21 +10,35 @@ import {
   Settings,
   Leaf,
   FileText,
+  Download,
 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { DEFAULT_SETTINGS, PLANT_CATEGORIES, SEED_PLANTS } from '../data/seedCatalog';
+import catalogData from '../data/catalog.json';
+import { DEFAULT_SETTINGS, PLANT_CATEGORIES } from '../data/seedCatalog';
+import {
+  isLocalAdminSignedIn,
+  loadPlants,
+  loadQuotes,
+  loadSettings,
+  savePlants,
+  saveSettings,
+  setLocalAdminSignedIn,
+  updateQuoteStatus,
+} from '../lib/localStore';
 import DirhamPrice from '../components/DirhamPrice';
 
+const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'info@kahfgreens.ae';
+const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'Kahfgreens25*';
+
 export default function AdminPage() {
-  const [session, setSession] = useState(null);
+  const [signedIn, setSignedIn] = useState(() => isLocalAdminSignedIn());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [tab, setTab] = useState('plants');
 
-  const [plants, setPlants] = useState(SEED_PLANTS);
-  const [quotes, setQuotes] = useState([]);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [plants, setPlants] = useState(() => loadPlants(catalogData));
+  const [quotes, setQuotes] = useState(() => loadQuotes());
+  const [settings, setSettings] = useState(() => loadSettings(DEFAULT_SETTINGS));
   const [statusMsg, setStatusMsg] = useState('');
 
   const [newPlant, setNewPlant] = useState({
@@ -42,71 +56,58 @@ export default function AdminPage() {
   });
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!supabase || !session) return;
-    loadAdminData();
-  }, [session]);
-
-  async function loadAdminData() {
-    const [{ data: p }, { data: q }, { data: s }] = await Promise.all([
-      supabase.from('plants').select('*').order('created_at', { ascending: false }),
-      supabase.from('quotes').select('*').order('created_at', { ascending: false }),
-      supabase.from('site_settings').select('*').eq('id', 1).single(),
-    ]);
-    if (p) setPlants(p);
-    if (q) setQuotes(q);
-    if (s) setSettings(s);
-  }
-
-  async function handleLogin(e) {
+  function handleLogin(e) {
     e.preventDefault();
     setAuthError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError(error.message);
+    if (email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
+      setLocalAdminSignedIn(true);
+      setSignedIn(true);
+    } else {
+      setAuthError('Invalid email or password.');
+    }
+  }
+
+  function handleSignOut() {
+    setLocalAdminSignedIn(false);
+    setSignedIn(false);
   }
 
   async function handleImageUpload(e) {
     const file = e.target.files?.[0];
-    if (!file || !supabase) return;
+    if (!file) return;
     setUploading(true);
     try {
       const compressed = await imageCompression(file, {
-        maxSizeMB: 0.19,
-        maxWidthOrHeight: 800,
+        maxSizeMB: 0.15,
+        maxWidthOrHeight: 700,
         fileType: 'image/webp',
         useWebWorker: true,
       });
-      const filePath = `${Date.now()}-${file.name.replace(/\.[^.]+$/, '')}.webp`;
-      const { error } = await supabase.storage.from('plant-images').upload(filePath, compressed, {
-        contentType: 'image/webp',
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(compressed);
       });
-      if (error) throw error;
-      const { data } = supabase.storage.from('plant-images').getPublicUrl(filePath);
-      setNewPlant((prev) => ({ ...prev, image_url: data.publicUrl }));
-      setStatusMsg('Image compressed to WebP (<200KB) and uploaded.');
+      setNewPlant((prev) => ({ ...prev, image_url: dataUrl }));
+      setStatusMsg('Image compressed to WebP (<150KB).');
     } catch (err) {
-      setStatusMsg(`Upload error: ${err.message}`);
+      setStatusMsg(`Image error: ${err.message}`);
     } finally {
       setUploading(false);
     }
   }
 
-  async function handleCreatePlant(e) {
+  function handleCreatePlant(e) {
     e.preventDefault();
     if (!newPlant.common_name.trim()) return;
     const slug = `${newPlant.common_name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`;
     const record = {
+      id: slug,
       slug,
-      common_name: newPlant.common_name,
-      scientific_name: newPlant.scientific_name || null,
-      arabic_name: newPlant.arabic_name || null,
+      common_name: newPlant.common_name.trim(),
+      scientific_name: newPlant.scientific_name.trim() || null,
+      arabic_name: newPlant.arabic_name.trim() || null,
       category: newPlant.category,
       space_fit: newPlant.space_fit,
       sunlight: newPlant.sunlight,
@@ -115,104 +116,74 @@ export default function AdminPage() {
       base_price_aed: Number(newPlant.base_price_aed),
       size_variants: [{ label: 'Standard Nursery Pot', price: Number(newPlant.base_price_aed) }],
       description: newPlant.description,
-      image_urls: newPlant.image_url ? [newPlant.image_url] : [],
-      source_app: 'uae_addition',
+      image_urls: newPlant.image_url ? [newPlant.image_url] : ['/logo.png'],
       is_available: true,
     };
-
-    if (supabase) {
-      const { error } = await supabase.from('plants').insert([record]);
-      if (error) return setStatusMsg(error.message);
-      await loadAdminData();
-    } else {
-      setPlants((prev) => [{ id: slug, ...record }, ...prev]);
-    }
+    const next = [record, ...plants];
+    setPlants(next);
+    savePlants(next);
     setNewPlant({ ...newPlant, common_name: '', scientific_name: '', arabic_name: '', description: '', image_url: '' });
-    setStatusMsg('Plant added.');
+    setStatusMsg('Plant added and saved locally.');
   }
 
-  async function handleToggleAvailability(plant) {
-    const next = !plant.is_available;
-    if (supabase) {
-      await supabase.from('plants').update({ is_available: next }).eq('id', plant.id);
-      await loadAdminData();
-    } else {
-      setPlants((prev) => prev.map((p) => (p.id === plant.id ? { ...p, is_available: next } : p)));
-    }
+  function handleToggleAvailability(plant) {
+    const next = plants.map((p) =>
+      p.id === plant.id ? { ...p, is_available: !p.is_available } : p
+    );
+    setPlants(next);
+    savePlants(next);
   }
 
-  async function handleUpdateSpaceFit(plant, space_fit) {
-    if (supabase) {
-      await supabase.from('plants').update({ space_fit }).eq('id', plant.id);
-      await loadAdminData();
-    } else {
-      setPlants((prev) => prev.map((p) => (p.id === plant.id ? { ...p, space_fit } : p)));
-    }
+  function handleUpdateSpaceFit(plant, space_fit) {
+    const next = plants.map((p) => (p.id === plant.id ? { ...p, space_fit } : p));
+    setPlants(next);
+    savePlants(next);
   }
 
-  async function handleUpdatePrice(plant, price) {
+  function handleUpdatePrice(plant, price) {
     const val = Number(price);
     if (Number.isNaN(val) || val < 0) return;
-    if (supabase) {
-      await supabase.from('plants').update({ base_price_aed: val }).eq('id', plant.id);
-      await loadAdminData();
-    } else {
-      setPlants((prev) => prev.map((p) => (p.id === plant.id ? { ...p, base_price_aed: val } : p)));
-    }
+    const next = plants.map((p) => (p.id === plant.id ? { ...p, base_price_aed: val } : p));
+    setPlants(next);
+    savePlants(next);
+    setStatusMsg(`Updated ${plant.common_name} base price to AED ${val}.`);
   }
 
-  async function handleToggleShowPrices() {
-    const next = settings.show_prices === false;
-    setSettings((prev) => ({ ...prev, show_prices: next }));
-    if (supabase) {
-      const { error } = await supabase
-        .from('site_settings')
-        .update({ show_prices: next })
-        .eq('id', 1);
-      if (error) {
-        setSettings((prev) => ({ ...prev, show_prices: !next }));
-        setStatusMsg(`Failed to update price visibility: ${error.message}`);
-        return;
-      }
-    }
+  function handleToggleShowPrices() {
+    const nextVal = settings.show_prices === false;
+    const next = { ...settings, show_prices: nextVal };
+    setSettings(next);
+    saveSettings(next);
     setStatusMsg(
-      next
+      nextVal
         ? 'Customer prices are now ON.'
         : 'Customer prices are now OFF (inquiry-only by name & size).'
     );
   }
 
-  async function handleSaveSettings(e) {
+  function handleSaveSettings(e) {
     e.preventDefault();
-    if (supabase) {
-      const { error } = await supabase
-        .from('site_settings')
-        .update({
-          default_service_fee_aed: Number(settings.default_service_fee_aed),
-          vat_rate_percent: Number(settings.vat_rate_percent),
-          whatsapp_number: settings.whatsapp_number,
-          contact_email: settings.contact_email,
-          show_prices: settings.show_prices !== false,
-        })
-        .eq('id', 1);
-      if (error) {
-        setStatusMsg(`Settings error: ${error.message}`);
-        return;
-      }
-    }
+    saveSettings(settings);
     setStatusMsg('Settings saved.');
   }
 
-  async function handleQuoteStatus(id, status) {
-    if (supabase) {
-      await supabase.from('quotes').update({ status }).eq('id', id);
-      await loadAdminData();
-    }
+  function handleQuoteStatus(id, status) {
+    setQuotes(updateQuoteStatus(id, status));
   }
 
-  if (isSupabaseConfigured && !session) {
+  function handleExportCatalog() {
+    const blob = new Blob([JSON.stringify(plants, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'catalog.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  if (!signedIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#F7F4EF]">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-[#FAF8F2]">
         <form
           onSubmit={handleLogin}
           className="bg-white w-full max-w-sm p-7 rounded-3xl border border-[#E2D9C8] shadow-sm space-y-4"
@@ -222,7 +193,7 @@ export default function AdminPage() {
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Storefront
             </Link>
             <h1 className="font-serif text-2xl font-bold text-[#1B4332]">Kahf Greens Admin</h1>
-            <p className="text-xs text-[#6B726E]">Sign in with your Supabase Admin account</p>
+            <p className="text-xs text-[#6B726E]">Sign in to manage plants, prices &amp; quotes</p>
           </div>
           {authError && <p className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl">{authError}</p>}
           <input
@@ -253,7 +224,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EF] pb-16">
+    <div className="min-h-screen bg-[#FAF8F2] pb-16">
       <header className="bg-white border-b border-[#E2D9C8] px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link to="/" className="p-2 rounded-xl hover:bg-[#EFEAE1] text-[#1B4332]">
@@ -261,25 +232,25 @@ export default function AdminPage() {
           </Link>
           <h1 className="font-serif text-xl font-bold text-[#1B4332]">Kahf Greens Admin</h1>
         </div>
-        {session && (
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => supabase.auth.signOut()}
+            onClick={handleExportCatalog}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFEAE1] text-xs font-semibold text-[#1B4332] hover:bg-[#E2D9C8] cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Export catalog.json
+          </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52796F] hover:text-[#1C2822] cursor-pointer"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
-        )}
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-        {!isSupabaseConfigured && (
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-            <strong>Local Preview Mode:</strong> Add <code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> in <code>.env</code> to enable live PostgreSQL persistence, Auth, and WebP Storage uploads.
-          </div>
-        )}
-
         {statusMsg && (
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" /> {statusMsg}
@@ -288,8 +259,8 @@ export default function AdminPage() {
 
         <div className="flex gap-2">
           {[
-            { id: 'plants', label: 'Plants Catalog', icon: Leaf },
-            { id: 'quotes', label: 'Quote Inquiries', icon: FileText },
+            { id: 'plants', label: `Plants Catalog (${plants.length})`, icon: Leaf },
+            { id: 'quotes', label: `Quote Inquiries (${quotes.length})`, icon: FileText },
             { id: 'settings', label: 'Service Fee & Settings', icon: Settings },
           ].map(({ id, label, icon: Icon }) => (
             <button
@@ -364,7 +335,7 @@ export default function AdminPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#EFEAE1] text-xs font-semibold cursor-pointer">
                   <Upload className="w-4 h-4" />
-                  {uploading ? 'Compressing WebP...' : 'Upload Image (Auto-WebP <200KB)'}
+                  {uploading ? 'Compressing WebP...' : 'Upload Image (Auto-WebP)'}
                   <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                 </label>
                 <button
@@ -378,7 +349,7 @@ export default function AdminPage() {
 
             <div className="bg-white rounded-3xl border border-[#E2D9C8] overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#F7F4EF] text-xs uppercase text-[#52796F]">
+                <thead className="bg-[#FAF8F2] text-xs uppercase text-[#52796F]">
                   <tr>
                     <th className="p-4">Plant</th>
                     <th className="p-4">Space Fit</th>
@@ -417,10 +388,10 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => handleToggleAvailability(p)}
                           className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                            p.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
+                            p.is_available !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
                           }`}
                         >
-                          {p.is_available ? 'Active' : 'Hidden'}
+                          {p.is_available !== false ? 'Active' : 'Hidden'}
                         </button>
                       </td>
                     </tr>
@@ -433,9 +404,9 @@ export default function AdminPage() {
 
         {tab === 'quotes' && (
           <div className="bg-white rounded-3xl border border-[#E2D9C8] p-5 space-y-3">
-            <h2 className="font-serif text-xl font-bold text-[#1B4332]">Saved Quote Inquiries</h2>
+            <h2 className="font-serif text-xl font-bold text-[#1B4332]">Saved Quote Inquiries (This Browser)</h2>
             {!quotes.length ? (
-              <p className="text-sm text-[#6B726E]">No saved quotes yet.</p>
+              <p className="text-sm text-[#6B726E]">No quotes generated in this browser yet.</p>
             ) : (
               quotes.map((q) => (
                 <div key={q.id} className="p-4 rounded-2xl border border-[#EFEAE1] flex flex-wrap items-center justify-between gap-3">

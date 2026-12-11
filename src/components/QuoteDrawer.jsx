@@ -18,7 +18,7 @@ import {
   downloadQuotePdf,
   generateQuoteRef,
 } from '../lib/quoteUtils';
-import { supabase } from '../lib/supabase';
+import { appendQuote } from '../lib/localStore';
 
 export default function QuoteDrawer({
   isOpen,
@@ -55,10 +55,9 @@ export default function QuoteDrawer({
     vatRate: settings.vat_rate_percent,
   });
 
-  async function handleGenerateQuote(e) {
+  function handleGenerateQuote(e) {
     e.preventDefault();
     if (!items.length) return;
-    setSaving(true);
 
     const payload = {
       reference_id: generateQuoteRef(),
@@ -82,26 +81,8 @@ export default function QuoteDrawer({
       created_at: new Date().toISOString(),
     };
 
-    if (supabase) {
-      await supabase.from('quotes').insert([
-        {
-          reference_id: payload.reference_id,
-          customer_name: payload.customer_name,
-          customer_phone: payload.customer_phone,
-          customer_email: payload.customer_email,
-          space_type: payload.space_type,
-          items: payload.items,
-          addons: payload.addons,
-          service_fee_aed: payload.service_fee_aed,
-          include_vat: payload.include_vat,
-          vat_amount_aed: payload.vat_amount_aed,
-          total_aed: payload.total_aed,
-        },
-      ]);
-    }
-
+    appendQuote(payload);
     setGeneratedQuote(payload);
-    setSaving(false);
   }
 
   const plainText = generatedQuote ? buildPlainTextQuote(generatedQuote) : '';
