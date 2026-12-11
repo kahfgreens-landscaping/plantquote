@@ -56,6 +56,7 @@ export default function AdminPage() {
   const [statusMsg, setStatusMsg] = useState('');
   const [expandedQuoteId, setExpandedQuoteId] = useState(null);
   const [copiedQuoteId, setCopiedQuoteId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // { type: 'plant' | 'quote', item }
 
   const [newPlant, setNewPlant] = useState({
     common_name: '',
@@ -187,17 +188,21 @@ export default function AdminPage() {
     setQuotes(updateQuoteStatus(id, status));
   }
 
-  function handleDeletePlant(plant) {
-    const next = plants.filter((p) => p.id !== plant.id);
-    setPlants(next);
-    savePlants(next);
-    setStatusMsg(`Deleted "${plant.common_name}" from catalog.`);
-  }
-
-  function handleDeleteQuote(q) {
-    setQuotes(deleteQuote(q.id));
-    if (expandedQuoteId === q.id) setExpandedQuoteId(null);
-    setStatusMsg(`Deleted quote ${q.reference_id}.`);
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    if (pendingDelete.type === 'plant') {
+      const plant = pendingDelete.item;
+      const next = plants.filter((p) => p.id !== plant.id);
+      setPlants(next);
+      savePlants(next);
+      setStatusMsg(`Deleted "${plant.common_name}" from catalog.`);
+    } else if (pendingDelete.type === 'quote') {
+      const q = pendingDelete.item;
+      setQuotes(deleteQuote(q.id));
+      if (expandedQuoteId === q.id) setExpandedQuoteId(null);
+      setStatusMsg(`Deleted quote ${q.reference_id}.`);
+    }
+    setPendingDelete(null);
   }
 
   function buildPricedAdminQuote(q) {
@@ -455,7 +460,7 @@ export default function AdminPage() {
                       <td className="p-4 text-right">
                         <button
                           type="button"
-                          onClick={() => handleDeletePlant(p)}
+                          onClick={() => setPendingDelete({ type: 'plant', item: p })}
                           aria-label={`Delete ${p.common_name}`}
                           className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer inline-flex items-center justify-center"
                         >
@@ -529,7 +534,7 @@ export default function AdminPage() {
                         </select>
                         <button
                           type="button"
-                          onClick={() => handleDeleteQuote(q)}
+                          onClick={() => setPendingDelete({ type: 'quote', item: q })}
                           aria-label={`Delete quote ${q.reference_id}`}
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
                         >
@@ -726,6 +731,43 @@ export default function AdminPage() {
           </form>
         )}
       </main>
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-3xl border border-[#E2D9C8] shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-serif text-xl font-bold text-[#1C2822]">
+              Confirm Deletion
+            </h3>
+            <p className="text-sm text-[#52796F]">
+              {pendingDelete.type === 'plant'
+                ? `Are you sure you want to delete "${pendingDelete.item.common_name}" from the catalog?`
+                : `Are you sure you want to delete quote "${pendingDelete.item.reference_id}"?`}
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="px-4 py-2 rounded-xl border border-[#E2D9C8] text-xs font-semibold text-[#1C2822] hover:bg-[#EFEAE1] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
