@@ -369,7 +369,7 @@ export default function QuoteDrawer({
                   className="w-full py-3.5 rounded-xl bg-[#1B4332] hover:bg-[#23533E] text-white font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4" />
-                  {saving ? 'Generating Quote...' : 'Generate Instant Quote'}
+                  {saving ? 'Generating Quote...' : 'Generate Quote'}
                 </button>
               </form>
             </>
