@@ -1,5 +1,5 @@
 const SUNLIGHT_TIPS = {
-  'Full Dubai Sun': '6+ hrs direct sun daily; tolerates 45°C+ summer heat',
+  'Full UAE Sun': '6+ hrs direct sun daily; tolerates 45°C+ summer heat',
   'Partial Shade': 'Morning sun or dappled pergola light; avoid harsh afternoon glare',
   'Shaded Balcony': 'Bright indirect light; ideal for covered balconies & north-facing terraces',
 };
@@ -27,7 +27,7 @@ export function getPlantCarePoints(plant) {
     },
     {
       label: 'Space Fit',
-      value: SPACE_TIPS[plant.space_fit] || 'Suitable for Dubai outdoor spaces',
+      value: SPACE_TIPS[plant.space_fit] || 'Suitable for UAE outdoor spaces',
     },
     {
       label: 'Pet Safety',

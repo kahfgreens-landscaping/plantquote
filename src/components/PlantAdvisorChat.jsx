@@ -74,7 +74,7 @@ export default function PlantAdvisorChat({
         botMsgs.push({
           id: `bot-${Date.now()}`,
           role: 'bot',
-          text: `Here are ${picks.length} top Dubai-ready picks matched to your space. Tap "+ Add" on any plant or add all to build your instant quote:`,
+          text: `Here are ${picks.length} top UAE-ready picks matched to your space. Tap "+ Add" on any plant or add all to build your instant quote:`,
           recommendations: picks,
           options: [
             { label: 'More Flowering', patch: { style: 'flowering' } },
@@ -118,7 +118,7 @@ export default function PlantAdvisorChat({
       nextPrefs.water = 'Low';
     }
     if (hasRichIntent && !nextPrefs.sunlight) {
-      nextPrefs.sunlight = nextPrefs.space === 'balcony' ? 'Partial Shade' : 'Full Dubai Sun';
+      nextPrefs.sunlight = nextPrefs.space === 'balcony' ? 'Partial Shade' : 'Full UAE Sun';
     }
     setPrefs(nextPrefs);
     advanceConversation(nextPrefs, trimmed);
@@ -167,7 +167,7 @@ export default function PlantAdvisorChat({
               </div>
               <div>
                 <p className="text-sm font-bold leading-tight">Kahf Plant Advisor</p>
-                <p className="text-[11px] text-emerald-100">Instant Dubai space &amp; quote guide</p>
+                <p className="text-[11px] text-emerald-100">Instant UAE space &amp; quote guide</p>
               </div>
             </div>
             <div className="flex items-center gap-1">

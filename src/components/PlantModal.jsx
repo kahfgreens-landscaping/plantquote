@@ -91,7 +91,7 @@ export default function PlantModal({ plant, onClose, onAdd, showPrices = true })
 
           <div className="bg-[#F7F4EF] rounded-2xl p-4 border border-[#E2D9C8] space-y-2">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[#52796F]">
-              Dubai Care &amp; Requirements
+              UAE Care &amp; Requirements
             </h4>
             <ul className="space-y-1.5 text-xs text-[#1C2822]">
               {getPlantCarePoints(plant).map((pt) => (

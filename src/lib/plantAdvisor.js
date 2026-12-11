@@ -10,7 +10,7 @@ export function parseUserPreferences(text = '', currentPrefs = {}) {
   if (/\b(balcon(?:y|ies)|terraces?|apartments?|flats?|patios?|penthouses?)\b/.test(t)) next.space = 'balcony';
   if (/\b(villas?|backyards?|gardens?|yards?|lawns?|courtyards?)\b/.test(t)) next.space = 'backyard';
 
-  if (/\b(full sun|direct sun|very sunny|hot sun|sunny)\b/.test(t)) next.sunlight = 'Full Dubai Sun';
+  if (/\b(full sun|direct sun|very sunny|hot sun|sunny)\b/.test(t)) next.sunlight = 'Full UAE Sun';
   else if (/\b(partial|morning sun|filtered|half sun)\b/.test(t)) next.sunlight = 'Partial Shade';
   else if (/\b(shade|shaded|indoor|no sun|dark)\b/.test(t)) next.sunlight = 'Shaded Balcony';
 
@@ -79,7 +79,7 @@ export function getNextQuestion(prefs = {}) {
   if (!prefs.space) {
     return {
       key: 'space',
-      message: 'Welcome to Kahf Greens! To recommend the best Dubai-hardy plants, where are we planting?',
+      message: 'Welcome to Kahf Greens! To recommend the best UAE-hardy plants, where are we planting?',
       options: [
         { label: 'Balcony / Terrace', patch: { space: 'balcony' } },
         { label: 'Villa Garden / Backyard', patch: { space: 'backyard' } },
@@ -91,7 +91,7 @@ export function getNextQuestion(prefs = {}) {
       key: 'sunlight',
       message: `Got it — ${prefs.space === 'balcony' ? 'a balcony or terrace' : 'a villa garden'}. How much sunlight does the spot get?`,
       options: [
-        { label: 'Full Dubai Sun (6+ hrs)', patch: { sunlight: 'Full Dubai Sun' } },
+        { label: 'Full UAE Sun (6+ hrs)', patch: { sunlight: 'Full UAE Sun' } },
         { label: 'Partial Shade', patch: { sunlight: 'Partial Shade' } },
         { label: 'Mostly Shaded', patch: { sunlight: 'Shaded Balcony' } },
       ],

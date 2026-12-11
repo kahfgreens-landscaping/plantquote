@@ -111,7 +111,7 @@ export default function QuoteDrawer({
           <div>
             <h2 className="font-serif text-2xl font-bold text-[#1B4332]">Your Quote Builder</h2>
             <p className="text-xs text-[#52796F]">
-              {items.reduce((s, i) => s + i.qty, 0)} plants selected • Instant Dubai estimate
+              {items.reduce((s, i) => s + i.qty, 0)} plants selected • Instant UAE estimate
             </p>
           </div>
           <button

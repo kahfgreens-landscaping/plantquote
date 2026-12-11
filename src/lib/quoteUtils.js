@@ -42,7 +42,7 @@ export function buildPlainTextQuote(quote) {
     showPrices
       ? `KAHF GREENS — OFFICIAL LANDSCAPING QUOTATION`
       : `KAHF GREENS — PLANT & LANDSCAPING INQUIRY`,
-    `Al Kahf Al Akhdar Landscaping and Gardening Works LLC (Dubai, UAE)`,
+    `Al Kahf Al Akhdar Landscaping and Gardening Works LLC (UAE)`,
     `Reference: ${quote.reference_id}`,
     `Date: ${new Date(quote.created_at || Date.now()).toLocaleDateString('en-GB')}`,
     `Space: ${quote.space_type === 'balcony' ? 'Balcony & Terrace Oasis' : 'Villa Garden & Backyard Sanctuary'}`,
@@ -151,7 +151,7 @@ export async function downloadQuotePdf(quote) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(90, 100, 95);
-  doc.text('Ras Al Khor Industrial 2, Dubai, UAE', infoX, 20.5);
+  doc.text('Ras Al Khor Industrial 2, UAE', infoX, 20.5);
   doc.text('Tel: +971 4 224 0733  •  WhatsApp: +971 56 509 6880', infoX, 24.8);
   doc.text('info@kahfgreens.ae  •  kahfgreens.ae', infoX, 29.1);
 
@@ -196,9 +196,9 @@ export async function downloadQuotePdf(quote) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(90, 100, 95);
-  const contactLine = [quote.customer_phone, quote.customer_email].filter(Boolean).join('  •  ') || 'Dubai, UAE';
+  const contactLine = [quote.customer_phone, quote.customer_email].filter(Boolean).join('  •  ') || 'UAE';
   doc.text(contactLine, 20, y + 16.5);
-  doc.text('Dubai Climate-Tested Botanicals & Installation', 112, y + 16.5);
+  doc.text('UAE Climate-Tested Botanicals & Installation', 112, y + 16.5);
 
   // Line Items Table
   y += 26;
@@ -308,7 +308,7 @@ export async function downloadQuotePdf(quote) {
   doc.setFontSize(7.5);
   doc.setTextColor(130, 136, 133);
   doc.text(
-    'Al Kahf Al Akhdar Landscaping and Gardening Works LLC  •  kahfgreens.ae  •  Dubai, UAE',
+    'Al Kahf Al Akhdar Landscaping and Gardening Works LLC  •  kahfgreens.ae  •  UAE',
     105,
     288,
     { align: 'center' }

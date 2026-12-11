@@ -246,7 +246,7 @@ export default function PortalPage() {
           <div className="relative rounded-3xl overflow-hidden shadow-lg border border-emerald-950/15">
             <img
               src="/hero-garden.webp"
-              alt="Dubai landscaped garden sanctuary"
+              alt="UAE landscaped garden sanctuary"
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#0C261B]/92 via-[#123828]/80 to-[#123828]/55" />
@@ -255,10 +255,10 @@ export default function PortalPage() {
               {/* Left: Headline + Inline 3-Step Pills */}
               <div className="lg:col-span-6 space-y-4 text-white">
                 <span className="inline-block px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-emerald-200 text-[11px] font-bold tracking-wider uppercase border border-white/15">
-                  Dubai Climate-Tested Botanicals • Instant Quote
+                  UAE Climate-Tested Botanicals • Instant Quote
                 </span>
                 <h1 className="font-serif text-3xl sm:text-4xl font-bold leading-tight">
-                  Bring living <span className="text-amber-300">greens &amp; blooms</span> to your Dubai space.
+                  Bring living <span className="text-amber-300">greens &amp; blooms</span> to your UAE space.
                 </h1>
                 <p className="text-emerald-100/90 text-sm max-w-lg">
                   Pick your space to filter heat-hardy plants matched to your sunlight and build an instant quote.
@@ -378,7 +378,7 @@ export default function PortalPage() {
                     onClick={() => selectSpace('all')}
                     className="font-semibold text-amber-300 underline cursor-pointer"
                   >
-                    Browse all {plants.length} Dubai plants ↓
+                    Browse all {plants.length} UAE plants ↓
                   </button>
                 </div>
               </div>
@@ -422,7 +422,7 @@ export default function PortalPage() {
                   className="px-3 py-2 rounded-xl bg-[#F7F4EF] border border-[#E2D9C8] text-xs font-medium"
                 >
                   <option value="All">Sunlight: Any</option>
-                  <option value="Full Dubai Sun">Full Dubai Sun</option>
+                  <option value="Full UAE Sun">Full UAE Sun</option>
                   <option value="Partial Shade">Partial Shade</option>
                   <option value="Shaded Balcony">Shaded Balcony</option>
                 </select>
@@ -502,7 +502,7 @@ export default function PortalPage() {
             <div className="bg-white rounded-3xl border border-[#E2D9C8] p-12 text-center space-y-3">
               <p className="font-serif text-2xl text-[#1C2822]">No matching plants found</p>
               <p className="text-sm text-[#6B726E]">
-                Try clearing one or more filters to explore all {plants.length} Dubai-tested plants.
+                Try clearing one or more filters to explore all {plants.length} UAE-tested plants.
               </p>
               <button
                 type="button"
@@ -644,7 +644,7 @@ export default function PortalPage() {
             />
             <p className="text-xs text-white/75 leading-relaxed">
               Al Kahf Al Akhdar Landscaping and Gardening Works LLC — Sustainable desert
-              landscaping, balcony sky gardens, and smart irrigation across Dubai &amp; the UAE
+              landscaping, balcony sky gardens, and smart irrigation across UAE &amp; the UAE
               since 2004.
             </p>
           </div>
@@ -655,7 +655,7 @@ export default function PortalPage() {
             </h4>
             <p className="text-white/75">Balcony &amp; Terrace Oasis Design</p>
             <p className="text-white/75">Villa Gardens, Pergolas &amp; Smart Drip Irrigation</p>
-            <p className="text-white/75">Dubai Municipality &amp; DEWA-Compliant Plantings</p>
+            <p className="text-white/75">UAE Municipality &amp; DEWA-Compliant Plantings</p>
             <a
               href="https://kahfgreens.ae"
               target="_blank"
@@ -668,11 +668,11 @@ export default function PortalPage() {
 
           <div className="space-y-2.5 text-xs">
             <h4 className="font-semibold uppercase tracking-wider text-white mb-3">
-              Contact Dubai HQ
+              Contact UAE HQ
             </h4>
             <p className="flex items-start gap-2 text-white/80">
               <MapPin className="w-4 h-4 shrink-0 text-emerald-300" />
-              <span>Ras Al Khor Industrial 2, Dubai, United Arab Emirates</span>
+              <span>Ras Al Khor Industrial 2, United Arab Emirates</span>
             </p>
             <p className="flex items-center gap-2 text-white/80">
               <Phone className="w-4 h-4 shrink-0 text-emerald-300" />

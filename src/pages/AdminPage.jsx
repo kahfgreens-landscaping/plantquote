@@ -47,7 +47,7 @@ export default function AdminPage() {
     arabic_name: '',
     category: 'Shrubs',
     space_fit: 'both',
-    sunlight: 'Full Dubai Sun',
+    sunlight: 'Full UAE Sun',
     water_needs: 'Low',
     pet_friendly: false,
     base_price_aed: 50,

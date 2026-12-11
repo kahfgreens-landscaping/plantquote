@@ -31,7 +31,7 @@ function classifyPlant(name) {
     return {
       category: 'Palms',
       space_fit: isBalconyPalm ? 'both' : 'backyard',
-      sunlight: /\b(rhapis|chamaedorea|howea)\b/.test(n) ? 'Partial Shade' : 'Full Dubai Sun',
+      sunlight: /\b(rhapis|chamaedorea|howea)\b/.test(n) ? 'Partial Shade' : 'Full UAE Sun',
       water_needs: 'Low',
       pet_friendly: !/\b(cycas)\b/.test(n),
     };
@@ -40,7 +40,7 @@ function classifyPlant(name) {
     return {
       category: 'Succulents',
       space_fit: /\b(sansevieria|haworthia|kalanchoe|crassula|portulacaria|aloe)\b/.test(n) ? 'both' : 'backyard',
-      sunlight: /\b(sansevieria|haworthia)\b/.test(n) ? 'Partial Shade' : 'Full Dubai Sun',
+      sunlight: /\b(sansevieria|haworthia)\b/.test(n) ? 'Partial Shade' : 'Full UAE Sun',
       water_needs: 'Low',
       pet_friendly: /\b(haworthia|beaucarnea|portulacaria)\b/.test(n),
     };
@@ -49,7 +49,7 @@ function classifyPlant(name) {
     return {
       category: 'Climbers',
       space_fit: 'both',
-      sunlight: 'Full Dubai Sun',
+      sunlight: 'Full UAE Sun',
       water_needs: 'Moderate',
       pet_friendly: /\b(jasminum)\b/.test(n),
     };
@@ -58,7 +58,7 @@ function classifyPlant(name) {
     return {
       category: 'Groundcovers',
       space_fit: /\b(setcreasea|tradescantia|asparagus|coleus|pansy|dianthus|evolvulus)\b/.test(n) ? 'both' : 'backyard',
-      sunlight: /\b(coleus|asparagus)\b/.test(n) ? 'Partial Shade' : 'Full Dubai Sun',
+      sunlight: /\b(coleus|asparagus)\b/.test(n) ? 'Partial Shade' : 'Full UAE Sun',
       water_needs: 'Moderate',
       pet_friendly: /\b(liriope|ophiopogon)\b/.test(n),
     };
@@ -77,7 +77,7 @@ function classifyPlant(name) {
     return {
       category: 'Trees',
       space_fit: balconyOk ? 'both' : 'backyard',
-      sunlight: 'Full Dubai Sun',
+      sunlight: 'Full UAE Sun',
       water_needs: /\b(prosopis|acacia|olea|ziziphus|azadirachta|moringa|bucida|conocarpus)\b/.test(n) ? 'Low' : 'Moderate',
       pet_friendly: false,
     };
@@ -85,7 +85,7 @@ function classifyPlant(name) {
   return {
     category: 'Shrubs',
     space_fit: /\b(gardenia|lavender|lavandula|rosa|hibiscus|ixora|codiaeum|wrightia)\b/.test(n) ? 'both' : 'backyard',
-    sunlight: /\b(gardenia|codiaeum|iresine)\b/.test(n) ? 'Partial Shade' : 'Full Dubai Sun',
+    sunlight: /\b(gardenia|codiaeum|iresine)\b/.test(n) ? 'Partial Shade' : 'Full UAE Sun',
     water_needs: /\b(nerium|thevetia|ehretia|dodonaea|leucophyllum|carissa)\b/.test(n) ? 'Low' : 'Moderate',
     pet_friendly: /\b(rosa|hibiscus|lavender|lavandula|helianthus)\b/.test(n),
   };
@@ -279,7 +279,7 @@ async function main() {
         pet_friendly: meta.pet_friendly,
         base_price_aed: basePrice,
         size_variants: finalVariants,
-        description: `${displayName} — Desert Oasis Nursery (Khawaneej), available in ${finalVariants.length} size option(s) for Dubai landscaping.`,
+        description: `${displayName} — Curated UAE Nursery, available in ${finalVariants.length} size option(s) for UAE landscaping.`,
         image_urls: dnImgs,
         is_available: true,
       };
