@@ -11,10 +11,19 @@ import {
   Leaf,
   FileText,
   Download,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  FileDown,
+  MessageCircle,
+  Mail,
+  Copy,
+  Check,
 } from 'lucide-react';
 import catalogData from '../data/catalog.json';
 import { DEFAULT_SETTINGS, PLANT_CATEGORIES } from '../data/seedCatalog';
 import {
+  deleteQuote,
   isLocalAdminSignedIn,
   loadPlants,
   loadQuotes,
@@ -24,6 +33,11 @@ import {
   setLocalAdminSignedIn,
   updateQuoteStatus,
 } from '../lib/localStore';
+import {
+  buildPlainTextQuote,
+  calculateQuoteTotals,
+  downloadQuotePdf,
+} from '../lib/quoteUtils';
 import DirhamPrice from '../components/DirhamPrice';
 
 const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'info@kahfgreens.ae';
@@ -40,6 +54,8 @@ export default function AdminPage() {
   const [quotes, setQuotes] = useState(() => loadQuotes());
   const [settings, setSettings] = useState(() => loadSettings(DEFAULT_SETTINGS));
   const [statusMsg, setStatusMsg] = useState('');
+  const [expandedQuoteId, setExpandedQuoteId] = useState(null);
+  const [copiedQuoteId, setCopiedQuoteId] = useState(null);
 
   const [newPlant, setNewPlant] = useState({
     common_name: '',
@@ -169,6 +185,47 @@ export default function AdminPage() {
 
   function handleQuoteStatus(id, status) {
     setQuotes(updateQuoteStatus(id, status));
+  }
+
+  function handleDeletePlant(plant) {
+    const next = plants.filter((p) => p.id !== plant.id);
+    setPlants(next);
+    savePlants(next);
+    setStatusMsg(`Deleted "${plant.common_name}" from catalog.`);
+  }
+
+  function handleDeleteQuote(q) {
+    setQuotes(deleteQuote(q.id));
+    if (expandedQuoteId === q.id) setExpandedQuoteId(null);
+    setStatusMsg(`Deleted quote ${q.reference_id}.`);
+  }
+
+  function buildPricedAdminQuote(q) {
+    const serviceFee =
+      Number(q.service_fee_aed) > 0
+        ? Number(q.service_fee_aed)
+        : Number(settings.default_service_fee_aed || 300);
+    const totals = calculateQuoteTotals({
+      items: q.items || [],
+      addons: q.addons || [],
+      serviceFee,
+      includeVat: true,
+      vatRate: settings.vat_rate_percent || 5,
+    });
+    return {
+      ...q,
+      service_fee_aed: totals.serviceFee,
+      include_vat: true,
+      vat_amount_aed: totals.vatAmount,
+      total_aed: totals.total,
+      show_prices: true,
+    };
+  }
+
+  async function handleCopyQuote(pricedQuote) {
+    await navigator.clipboard.writeText(buildPlainTextQuote(pricedQuote));
+    setCopiedQuoteId(pricedQuote.id);
+    setTimeout(() => setCopiedQuoteId(null), 2000);
   }
 
   function handleExportCatalog() {
@@ -355,6 +412,7 @@ export default function AdminPage() {
                     <th className="p-4">Space Fit</th>
                     <th className="p-4">Base Price</th>
                     <th className="p-4">Available</th>
+                    <th className="p-4 text-right">Delete</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EFEAE1]">
@@ -394,6 +452,16 @@ export default function AdminPage() {
                           {p.is_available !== false ? 'Active' : 'Hidden'}
                         </button>
                       </td>
+                      <td className="p-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePlant(p)}
+                          aria-label={`Delete ${p.common_name}`}
+                          className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer inline-flex items-center justify-center"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -408,35 +476,161 @@ export default function AdminPage() {
             {!quotes.length ? (
               <p className="text-sm text-[#6B726E]">No quotes generated in this browser yet.</p>
             ) : (
-              quotes.map((q) => (
-                <div key={q.id} className="p-4 rounded-2xl border border-[#EFEAE1] flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-[#1B4332]">{q.reference_id}</p>
-                    <p className="text-xs text-[#6B726E]">
-                      {q.customer_name || 'Guest'} • {q.customer_phone || 'No phone'} • {q.space_type}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {Number(q.total_aed) > 0 ? (
-                      <DirhamPrice amount={q.total_aed} className="font-bold text-[#1B4332]" />
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-                        Inquiry (No Prices)
-                      </span>
+              quotes.map((q) => {
+                const priced = buildPricedAdminQuote(q);
+                const isExpanded = expandedQuoteId === q.id;
+                const plainText = buildPlainTextQuote(priced);
+                const waTarget = q.customer_phone
+                  ? q.customer_phone.replace(/[^\d]/g, '')
+                  : settings.whatsapp_number;
+                const waUrl = `https://wa.me/${waTarget}?text=${encodeURIComponent(plainText)}`;
+                const mailUrl = `mailto:${q.customer_email || settings.contact_email}?subject=${encodeURIComponent(
+                  `Kahf Greens Quote ${q.reference_id}`
+                )}&body=${encodeURIComponent(plainText)}`;
+
+                return (
+                  <div key={q.id} className="rounded-2xl border border-[#EFEAE1] overflow-hidden">
+                    <div className="p-4 flex flex-wrap items-center justify-between gap-3 bg-white">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedQuoteId(isExpanded ? null : q.id)}
+                        className="text-left flex items-center gap-2.5 cursor-pointer"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-[#52796F]" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#52796F]" />
+                        )}
+                        <div>
+                          <p className="font-bold text-[#1B4332]">{q.reference_id}</p>
+                          <p className="text-xs text-[#6B726E]">
+                            {q.customer_name || 'Guest'} • {q.customer_phone || 'No phone'} • {q.space_type}
+                            {q.created_at ? ` • ${new Date(q.created_at).toLocaleDateString('en-GB')}` : ''}
+                          </p>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-2.5">
+                        <DirhamPrice amount={priced.total_aed} className="font-bold text-[#1B4332]" />
+                        {Number(q.total_aed) === 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold">
+                            Client Inquiry
+                          </span>
+                        )}
+                        <select
+                          value={q.status}
+                          onChange={(e) => handleQuoteStatus(q.id, e.target.value)}
+                          className="px-2.5 py-1 rounded-lg border border-[#E2D9C8] text-xs"
+                        >
+                          <option value="new">New</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="archived">Archived</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteQuote(q)}
+                          aria-label={`Delete quote ${q.reference_id}`}
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="p-4 bg-[#FAF8F2] border-t border-[#EFEAE1] space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#45524B]">
+                          <div>
+                            <span className="text-[#6B726E]">Customer:</span>{' '}
+                            <strong>{q.customer_name || 'Guest'}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#6B726E]">Phone:</span>{' '}
+                            <strong>{q.customer_phone || '—'}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#6B726E]">Email:</span>{' '}
+                            <strong>{q.customer_email || '—'}</strong>
+                          </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl border border-[#E2D9C8] p-3.5 space-y-1.5 text-xs">
+                          <p className="font-semibold uppercase tracking-wider text-[#52796F] text-[11px] mb-2">
+                            Itemized Breakdown (Admin View — Prices Included)
+                          </p>
+                          {(q.items || []).map((i) => (
+                            <div key={`${i.plant_id}-${i.size_label}`} className="flex justify-between gap-2">
+                              <span>
+                                {i.qty}× {i.name}{' '}
+                                <span className="text-[#6B726E]">({i.size_label})</span>
+                              </span>
+                              <span className="font-medium shrink-0">
+                                <DirhamPrice amount={i.unit_price} /> × {i.qty} ={' '}
+                                <DirhamPrice amount={i.unit_price * i.qty} className="font-bold" />
+                              </span>
+                            </div>
+                          ))}
+                          {(q.addons || []).map((a) => (
+                            <div key={a.id} className="flex justify-between gap-2 text-[#45524B]">
+                              <span>{a.qty}× {a.name} (Add-on)</span>
+                              <DirhamPrice amount={a.price_aed * a.qty} className="font-medium" />
+                            </div>
+                          ))}
+                          <div className="flex justify-between pt-2 border-t border-[#EFEAE1]">
+                            <span>Landscaping &amp; Delivery Service</span>
+                            <DirhamPrice amount={priced.service_fee_aed} className="font-medium" />
+                          </div>
+                          <div className="flex justify-between text-[#52796F]">
+                            <span>UAE VAT ({settings.vat_rate_percent}%)</span>
+                            <DirhamPrice amount={priced.vat_amount_aed} />
+                          </div>
+                          <div className="flex justify-between pt-2 border-t border-[#E2D9C8] text-sm font-bold text-[#1B4332]">
+                            <span>Total Estimate</span>
+                            <DirhamPrice amount={priced.total_aed} />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => downloadQuotePdf(priced)}
+                            className="px-3.5 py-2 rounded-xl bg-[#1B4332] hover:bg-[#23533E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <FileDown className="w-3.5 h-3.5" /> Send / Export PDF
+                          </button>
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> Send WhatsApp
+                          </a>
+                          <a
+                            href={mailUrl}
+                            className="px-3.5 py-2 rounded-xl bg-white border border-[#E2D9C8] hover:bg-[#EFEAE1] text-[#1C2822] text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <Mail className="w-3.5 h-3.5" /> Email Quote
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyQuote(priced)}
+                            className="px-3.5 py-2 rounded-xl bg-white border border-[#E2D9C8] hover:bg-[#EFEAE1] text-[#1C2822] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedQuoteId === q.id ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            {copiedQuoteId === q.id ? 'Copied!' : 'Copy Quote'}
+                          </button>
+                        </div>
+                      </div>
                     )}
-                    <select
-                      value={q.status}
-                      onChange={(e) => handleQuoteStatus(q.id, e.target.value)}
-                      className="px-2.5 py-1 rounded-lg border border-[#E2D9C8] text-xs"
-                    >
-                      <option value="new">New</option>
-                      <option value="contacted">Contacted</option>
-                      <option value="confirmed">Confirmed</option>
-                      <option value="archived">Archived</option>
-                    </select>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

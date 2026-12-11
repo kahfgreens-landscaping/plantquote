@@ -71,6 +71,16 @@ export function updateQuoteStatus(id, status) {
   return next;
 }
 
+export function deleteQuote(id) {
+  const next = loadQuotes().filter((q) => q.id !== id);
+  try {
+    localStorage.setItem(KEYS.QUOTES, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
+
 export function isLocalAdminSignedIn() {
   return localStorage.getItem(KEYS.ADMIN_AUTH) === '1';
 }
