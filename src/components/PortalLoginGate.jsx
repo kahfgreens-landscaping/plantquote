@@ -117,6 +117,10 @@ export default function PortalLoginGate({ onUnlock }) {
           Need access? Contact{' '}
           <a href="mailto:info@kahfgreens.ae" className="text-[#1B4332] font-semibold underline">
             info@kahfgreens.ae
+          </a>{' '}
+          •{' '}
+          <a href="tel:+971565096880" className="text-[#1B4332] font-semibold underline">
+            +971 56 509 6880
           </a>
         </p>
       </div>
